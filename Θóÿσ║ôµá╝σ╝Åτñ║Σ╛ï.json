@@ -1,0 +1,8 @@
+{
+  "name": "示例试卷",
+  "questions": [
+    {"type": "choice", "stem": "下列哪项是质数？", "options": ["A. 9", "B. 11", "C. 15", "D. 21"], "answer": "B", "explain": "11只能被1和11整除。"},
+    {"type": "multiple", "stem": "下列哪些是偶数？", "options": ["A. 2", "B. 3", "C. 8", "D. 9"], "answer": "A、C"},
+    {"type": "short", "stem": "简述质数的定义。", "answer": "一个大于1的自然数，除了1和它本身以外不再有其他因数。"}
+  ]
+}
