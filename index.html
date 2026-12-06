@@ -170,7 +170,7 @@ $('jsonInput').onchange=async ev=>{
  if(!f){$('status').textContent='没有选择文件。请重新点击导入按钮后选择文件。';return;}
  $('status').textContent='已选择：'+f.name+'，正在读取…';
  try{
-   if(/\\.zip$/i.test(f.name)) await importZIP(f);
+   if(/\.zip$/i.test(f.name)) await importZIP(f);
    else {imageFiles.clear();for(let im of $('imageInput').files)imageFiles.set(im.name,await dataURL(im));await importJSON(f);}
  }catch(err){const msg='导入失败：'+(err && err.message ? err.message : String(err));$('status').textContent=msg;alert(msg);}
  finally{ev.target.value='';}
