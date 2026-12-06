@@ -17,16 +17,16 @@ input,textarea,select{width:100%;border:1px solid #d8deea;border-radius:9px;padd
 <header><div><h1>考试刷题</h1><small>逐题练习 · 选择题自动判分 · 简答题手动判分 · 自动保存</small></div><span class="tag">GitHub Pages</span></header>
 <div class="wrap"><div class="mobile-tabs"><button type="button" class="tab-btn" id="showExamTab">开始答题</button><button type="button" class="tab-btn" id="showLibraryTab">试卷题库</button></div><div class="layout show-main" id="appLayout">
 <aside class="sidebar"><section class="panel">
-<h2>试卷库</h2><div class="actions"><button id="importBtn">＋ 导入 JSON</button><button class="secondary" id="newBtn">新建试卷</button></div>
-<input id="jsonInput" type="file" accept=".json,application/json" hidden>
+<h2>试卷库</h2><div class="actions"><button id="importBtn">＋ 导入 ZIP / JSON</button><button class="secondary" id="newBtn">新建试卷</button></div>
+<input id="jsonInput" type="file" accept=".json,.zip,application/json,application/zip" hidden>
 <label>同时选择图片（可选）</label><input id="imageInput" type="file" accept="image/*" multiple>
-<p class="muted">JSON 可引用图片文件名；导入时同时选中图片即可自动匹配。也支持 JSON 内嵌图片 base64。</p>
+<p class="muted">支持 ZIP 题库包（内含一个试卷 JSON 和图片文件），也支持单独导入 JSON。ZIP 中图片按文件名自动匹配；JSON 也可内嵌 base64 图片。</p>
 <div id="status" class="status"></div><div id="examList" class="exam-list"></div>
 <hr><div class="actions"><button class="secondary" id="backupBtn">导出题库备份</button><button class="secondary" id="restoreBtn">恢复备份</button><input id="backupInput" type="file" accept=".json" hidden></div>
 <p class="muted">题库保存在当前浏览器。备份文件用于整库迁移。</p>
 </section></aside>
 <main class="main">
-<div id="welcome" class="card empty"><h2>欢迎使用刷题 App</h2><p>导入 JSON 试卷开始做题，或新建试卷手动录入。</p><button onclick="document.getElementById('importBtn').click()">导入 JSON 试卷</button></div>
+<div id="welcome" class="card empty"><h2>欢迎使用刷题 App</h2><p>导入 ZIP / JSON 试卷开始做题，或新建试卷手动录入。</p><button onclick="document.getElementById('importBtn').click()">导入 ZIP / JSON 试卷</button></div>
 <div id="workspace" class="hidden">
 <section class="card" style="margin-bottom:12px"><div class="qtop"><div><strong id="examName"></strong><div id="examInfo" class="muted"></div></div><div class="actions"><button class="secondary" id="renameBtn">重命名</button><button class="secondary" id="addBtn">＋ 添加题目</button><button class="danger" id="delExamBtn">删除试卷</button></div></div><div class="progress"><div id="progressBar"></div></div><div id="progressText" class="muted"></div></section>
 <div class="toolbar"><button class="ghost" id="prevBtn">← 上一题</button><button class="ghost" id="nextBtn">下一题 →</button><span class="spacer"></span><button class="secondary" id="navBtn">题号导航</button><button class="secondary" id="editBtn">编辑本题</button><button class="danger" id="delQBtn">删除本题</button></div>
@@ -130,6 +130,29 @@ return {id:uid(),type,stem:q.stem||q.question||q.title||q.content||q.text||'',op
 }
 function unwrap(data){if(Array.isArray(data))return data;if(!data||typeof data!=='object')return null;return data.questions||data.items||data.data?.questions||data.paper?.questions||data.exam?.questions||data.data||null}
 async function importJSON(file){let data=JSON.parse(await file.text()),raw=unwrap(data);if(!Array.isArray(raw))throw Error('没有找到题目数组。支持 questions、items、data.questions 等常见字段。');let qs=raw.map(normalizeQuestion);let name=data.name||data.title||data.paperName||file.name.replace(/\.json$/i,'');let e={id:uid(),name,created:Date.now(),updated:Date.now(),questions:qs,answers:{},grades:{}};exams.unshift(e);activeId=e.id;index=0;await put(e);render();setMobileView('exam');$('status').textContent=`导入成功：${name}，共 ${qs.length} 道题。请抽查题目、答案和图片是否匹配。`}
+async function importZIP(file){
+ if(!window.JSZip)throw Error('ZIP 解压组件加载失败。请检查网络后刷新页面，或暂时使用 JSON 导入。');
+ const zip=await JSZip.loadAsync(file),files=Object.values(zip.files).filter(x=>!x.dir);
+ const jsonFiles=files.filter(x=>/\.json$/i.test(x.name));
+ if(!jsonFiles.length)throw Error('ZIP 内没有找到 JSON 题库文件。请将试卷 JSON 和图片放在同一个 ZIP 中。');
+ let chosen=jsonFiles.find(x=>!/(backup|备份)/i.test(x.name))||jsonFiles[0];
+ let data=JSON.parse(await chosen.async('string'));
+ if(Array.isArray(data.exams))throw Error('这是整库备份 ZIP。请导入其中单份试卷 JSON；整库备份请使用“恢复备份”。');
+ imageFiles.clear();
+ for(const f of files){
+   if(/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.name)){
+     const blob=await f.async('blob');
+     const ext=f.name.split('.').pop().toLowerCase();
+     const mime=blob.type||({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',svg:'image/svg+xml'}[ext]||'application/octet-stream');
+     const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(new Blob([blob],{type:mime}))});
+     imageFiles.set(f.name.split('/').pop(),dataUrl);
+   }
+ }
+ if(!(data.name||data.title||data.paperName))data.name=chosen.name.split('/').pop().replace(/\.json$/i,'');
+ try{await importJSON(new File([JSON.stringify(data)],chosen.name.split('/').pop(),{type:'application/json'}))}
+ finally{imageFiles.clear()}
+}
+
 function setMobileView(view){
   const layout=$('appLayout');
   layout.classList.toggle('show-main',view==='exam');
@@ -140,7 +163,7 @@ function setMobileView(view){
 $('showExamTab').onclick=()=>setMobileView('exam');
 $('showLibraryTab').onclick=()=>setMobileView('library');
 setMobileView('exam');
-$('importBtn').onclick=()=>$('jsonInput').click();$('jsonInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{imageFiles.clear();for(let im of $('imageInput').files)imageFiles.set(im.name,await dataURL(im));await importJSON(f)}catch(err){$('status').textContent='导入失败：'+err.message}ev.target.value=''};
+$('importBtn').onclick=()=>$('jsonInput').click();$('jsonInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{if(/\.zip$/i.test(f.name))await importZIP(f);else{imageFiles.clear();for(let im of $('imageInput').files)imageFiles.set(im.name,await dataURL(im));await importJSON(f)}}catch(err){$('status').textContent='导入失败：'+err.message}ev.target.value=''};
 $('newBtn').onclick=async()=>{let n=prompt('试卷名称','新建试卷');if(!n)return;let e={id:uid(),name:n.trim(),created:Date.now(),updated:Date.now(),questions:[],answers:{},grades:{}};exams.unshift(e);activeId=e.id;index=0;await put(e);render()};
 $('examList').onclick=async ev=>{let o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rename]'),d=ev.target.closest('[data-delete]');if(o){activeId=o.dataset.open;index=0;render();setMobileView('exam')}if(r)rename(r.dataset.rename);if(d)removeExam(d.dataset.delete)};
 async function rename(id){let e=exams.find(x=>x.id===id);if(!e)return;let n=prompt('输入新的试卷名称',e.name);if(n&&n.trim()){e.name=n.trim();await put(e);render()}}
