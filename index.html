@@ -41,6 +41,7 @@ input,textarea,select{width:100%;border:1px solid #d8deea;border-radius:9px;padd
 <div class="two"><div><label>参考答案</label><textarea id="answer" style="min-height:70px" placeholder="选择题填选项；简答题填参考答案"></textarea></div><div><label>分值</label><input id="score" type="number" min="0" step="0.5"><label>图片</label><input id="imageFile" type="file" accept="image/*"><div class="muted" id="imageInfo"></div></div></div>
 <label>解析</label><textarea id="explain" placeholder="可选"></textarea><div class="actions" style="margin-top:14px"><button id="saveQ">保存题目</button><button class="ghost" id="cancel">取消</button></div>
 </div></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 (()=>{'use strict';const $=id=>document.getElementById(id), DB='shuat_json_db_v2',STORE='exams';
 let exams=[],activeId=null,index=0,editing=null,editImage=null,imageFiles=new Map();
@@ -163,7 +164,17 @@ function setMobileView(view){
 $('showExamTab').onclick=()=>setMobileView('exam');
 $('showLibraryTab').onclick=()=>setMobileView('library');
 setMobileView('exam');
-$('importBtn').onclick=()=>$('jsonInput').click();$('jsonInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{if(/\.zip$/i.test(f.name))await importZIP(f);else{imageFiles.clear();for(let im of $('imageInput').files)imageFiles.set(im.name,await dataURL(im));await importJSON(f)}}catch(err){$('status').textContent='导入失败：'+err.message}ev.target.value=''};
+$('importBtn').onclick=()=>{ $('status').textContent='请选择 ZIP 或 JSON 题库文件…'; $('jsonInput').click(); };
+$('jsonInput').onchange=async ev=>{
+ const f=ev.target.files && ev.target.files[0];
+ if(!f){$('status').textContent='没有选择文件。请重新点击导入按钮后选择文件。';return;}
+ $('status').textContent='已选择：'+f.name+'，正在读取…';
+ try{
+   if(/\\.zip$/i.test(f.name)) await importZIP(f);
+   else {imageFiles.clear();for(let im of $('imageInput').files)imageFiles.set(im.name,await dataURL(im));await importJSON(f);}
+ }catch(err){const msg='导入失败：'+(err && err.message ? err.message : String(err));$('status').textContent=msg;alert(msg);}
+ finally{ev.target.value='';}
+};
 $('newBtn').onclick=async()=>{let n=prompt('试卷名称','新建试卷');if(!n)return;let e={id:uid(),name:n.trim(),created:Date.now(),updated:Date.now(),questions:[],answers:{},grades:{}};exams.unshift(e);activeId=e.id;index=0;await put(e);render()};
 $('examList').onclick=async ev=>{let o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rename]'),d=ev.target.closest('[data-delete]');if(o){activeId=o.dataset.open;index=0;render();setMobileView('exam')}if(r)rename(r.dataset.rename);if(d)removeExam(d.dataset.delete)};
 async function rename(id){let e=exams.find(x=>x.id===id);if(!e)return;let n=prompt('输入新的试卷名称',e.name);if(n&&n.trim()){e.name=n.trim();await put(e);render()}}
