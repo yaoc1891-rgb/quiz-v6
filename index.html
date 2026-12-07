@@ -54,7 +54,12 @@ async function del(id){let d=await db();return new Promise((ok,no)=>{let r=d.tra
 const exam=()=>exams.find(x=>x.id===activeId);
 async function save(){let e=exam();if(e){e.updated=Date.now();await put(e)}}
 function answered(e){return Object.values(e.answers||{}).some(v=>Array.isArray(v)?v.length>0:String(v??'').trim()!=='')}
-function isChoice(q){return ['choice','multiple'].includes(q.type)}
+function isMultiple(q){
+  const t=String(q.type||q.questionType||q.kind||'').toLowerCase();
+  if(/多选|multiple|multi[_ -]?select|checkbox|check.?box/.test(t))return true;
+  return answerKeys(q).length>1;
+}
+function isChoice(q){return ['choice','multiple'].includes(q.type)||isMultiple(q)}
 function displayAnswer(value){return String(value??'').replace(/\\r\\n|\\n|\\r/g,'、').replace(/[\r\n]+/g,'、')}
 function answerKeys(q){
   let raw=q.answer??q.correctAnswer??q.referenceAnswer??q.standardAnswer??q.standard_answer??q.answerKey??q.answer_key??q.correct_option??q.correct_options??q.rightAnswer??q.right_answer??'';
@@ -96,9 +101,9 @@ function render(){renderList();let e=exam();$('welcome').classList.toggle('hidde
 $('examName').textContent=e.name;$('examInfo').textContent=`共 ${e.questions.length} 道题`;if(!e.questions.length){$('question').innerHTML='<div class="empty"><h2>这份试卷还没有题目</h2><button id="firstAdd">添加第一题</button></div>';$('firstAdd').onclick=()=>editor(null);$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';return}
 index=Math.max(0,Math.min(index,e.questions.length-1));let q=e.questions[index],resp=e.answers[q.id]??'';let done=e.questions.filter(x=>{let a=e.answers[x.id];return Array.isArray(a)?a.length>0:String(a??'').trim()!==''}).length;let sc=score(e);
 $('progressBar').style.width=(done/e.questions.length*100)+'%';$('progressText').textContent=`已作答 ${done} / ${e.questions.length} · 已判分 ${sc.graded} · 答对 ${sc.correct}`;$('resultText').textContent=`答对 ${sc.correct} 题 · 已判分 ${sc.graded}/${e.questions.length} 题 · 已作答 ${sc.answeredCount}/${e.questions.length} 题`;
-let opts=(q.options||[]).map((o,i)=>{let v=String.fromCharCode(65+i),label=typeof o==='string'?o:(o.text||o.label||o.value||'');let key=(label.match(/^([A-H])[\s.、．)]*/i)||[])[1]||v;let selected=Array.isArray(resp)?resp.includes(key):String(resp).toUpperCase()===key;return `<label class="option ${selected?'selected':''}"><input type="${q.type==='multiple'?'checkbox':'radio'}" name="opt" value="${key}" ${selected?'checked':''}><span>${esc(label)}</span></label>`}).join('');
-$('question').innerHTML=`<div class="qtop"><span class="tag">${({choice:'单选题',multiple:'多选题',short:'简答题',material:'材料/图片题'}[q.type]||'题目')}</span><span class="muted">第 ${index+1}/${e.questions.length} 题 ${q.score?`· ${q.score} 分`:''}</span></div><div class="qtext">${esc(q.stem||q.question||'（题干为空）')}</div>${q.image?`<img class="qimage" src="${esc(q.image)}" alt="题目图片">`:''}${opts?`<div class="options">${opts}</div>`:''}${['short','material'].includes(q.type)||!opts?`<label>我的作答</label><textarea id="myAnswer" placeholder="在这里输入答案……">${esc(typeof resp==='string'?resp:'')}</textarea>`:''}<div class="actions" style="margin-top:13px"><button class="secondary" id="toggleAnswer">查看参考答案</button><button class="ghost" id="clearAnswer">清空作答</button></div><div id="answerBox" class="answerbox hidden"><strong>参考答案：</strong>\n${esc(displayAnswer(q.answer)||'未设置')}${q.explanation||q.explain?`\n\n解析：${esc(q.explanation||q.explain)}`:''}</div>${isChoice(q)&&answeredOne(e,q)?`<div class="grade ${choiceCorrect(q,resp)===true?'ok':choiceCorrect(q,resp)===false?'bad':'pending'}">${choiceCorrect(q,resp)===true?'✓ 回答正确':choiceCorrect(q,resp)===false?`✕ 回答错误，正确答案：${esc(displayAnswer(q.answer)||'未设置')}`:'已作答，但本题未设置可识别的标准答案'}</div>`:''}${!isChoice(q)?`<div class="grade ${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'ok':'bad'):'pending'}">${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'✓ 已标记答对':'✕ 已标记答错'):'简答题请查看参考答案后自行判分'}</div><div class="grade-actions"><button class="secondary" id="markCorrect">判定答对</button><button class="danger" id="markWrong">判定答错</button></div>`:''}`;
-$('question').querySelectorAll('input[name=opt]').forEach(el=>el.onchange=()=>{if(q.type==='multiple'){let arr=Array.isArray(e.answers[q.id])?e.answers[q.id]:[];e.answers[q.id]=el.checked?[...new Set([...arr,el.value])]:arr.filter(x=>x!==el.value)}else e.answers[q.id]=el.value;save().then(render)});
+let opts=(q.options||[]).map((o,i)=>{let v=String.fromCharCode(65+i),label=typeof o==='string'?o:(o.text||o.label||o.value||'');let key=(label.match(/^([A-H])[\s.、．)]*/i)||[])[1]||v;let selected=Array.isArray(resp)?resp.includes(key):String(resp).toUpperCase()===key;return `<label class="option ${selected?'selected':''}"><input type="${isMultiple(q)?'checkbox':'radio'}" name="opt" value="${key}" ${selected?'checked':''}><span>${esc(label)}</span></label>`}).join('');
+$('question').innerHTML=`<div class="qtop"><span class="tag">${({choice:'单选题',multiple:'多选题',short:'简答题',material:'材料/图片题'}[isMultiple(q)?'multiple':q.type]||'题目')}</span><span class="muted">第 ${index+1}/${e.questions.length} 题 ${q.score?`· ${q.score} 分`:''}</span></div><div class="qtext">${esc(q.stem||q.question||'（题干为空）')}</div>${q.image?`<img class="qimage" src="${esc(q.image)}" alt="题目图片">`:''}${opts?`<div class="options">${opts}</div>`:''}${['short','material'].includes(q.type)||!opts?`<label>我的作答</label><textarea id="myAnswer" placeholder="在这里输入答案……">${esc(typeof resp==='string'?resp:'')}</textarea>`:''}<div class="actions" style="margin-top:13px"><button class="secondary" id="toggleAnswer">查看参考答案</button><button class="ghost" id="clearAnswer">清空作答</button></div><div id="answerBox" class="answerbox hidden"><strong>参考答案：</strong>\n${esc(displayAnswer(q.answer)||'未设置')}${q.explanation||q.explain?`\n\n解析：${esc(q.explanation||q.explain)}`:''}</div>${isChoice(q)&&answeredOne(e,q)?`<div class="grade ${choiceCorrect(q,resp)===true?'ok':choiceCorrect(q,resp)===false?'bad':'pending'}">${choiceCorrect(q,resp)===true?'✓ 回答正确':choiceCorrect(q,resp)===false?`✕ 回答错误，正确答案：${esc(displayAnswer(q.answer)||'未设置')}`:'已作答，但本题未设置可识别的标准答案'}</div>`:''}${!isChoice(q)?`<div class="grade ${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'ok':'bad'):'pending'}">${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'✓ 已标记答对':'✕ 已标记答错'):'简答题请查看参考答案后自行判分'}</div><div class="grade-actions"><button class="secondary" id="markCorrect">判定答对</button><button class="danger" id="markWrong">判定答错</button></div>`:''}`;
+$('question').querySelectorAll('input[name=opt]').forEach(el=>el.onchange=()=>{if(isMultiple(q)){let arr=Array.isArray(e.answers[q.id])?e.answers[q.id]:[];e.answers[q.id]=el.checked?[...new Set([...arr,el.value])]:arr.filter(x=>x!==el.value)}else e.answers[q.id]=el.value;save().then(render)});
 let ta=$('myAnswer');if(ta){ta.oninput=()=>{e.answers[q.id]=ta.value;clearTimeout(window._saveT);window._saveT=setTimeout(save,250)}}
 $('toggleAnswer').onclick=()=>$('answerBox').classList.toggle('hidden');$('clearAnswer').onclick=()=>{delete e.answers[q.id];if(e.grades)delete e.grades[q.id];save().then(render)};let mc=$('markCorrect'),mw=$('markWrong');if(mc)mc.onclick=()=>{e.grades=e.grades||{};e.grades[q.id]=true;save().then(render)};if(mw)mw.onclick=()=>{e.grades=e.grades||{};e.grades[q.id]=false;save().then(render)};
 $('prevBtn').disabled=index===0;$('nextBtn').disabled=index===e.questions.length-1;
@@ -113,7 +118,7 @@ $('cancel').onclick=()=>$('modal').classList.remove('show');
 function normalizeQuestion(q){
 let rawType=String(q.type||q.questionType||q.kind||'').toLowerCase();
 let type=/简答|short|essay|subjective/.test(rawType)?'short':
-         /多选|multiple/.test(rawType)?'multiple':
+         /多选|multiple|multi[_ -]?select|checkbox|check.?box/.test(rawType)?'multiple':
          /材料|图片|material/.test(rawType)?'material':
          /single|choice|单选/.test(rawType)?'choice':
          ((q.options||q.choices)&&Object.keys(q.options||q.choices).length?'choice':'short');
@@ -126,6 +131,10 @@ if(typeof image==='object'&&image.data)image=image.data;
 if(image&&!/^data:|^https?:|^\//.test(String(image))){let key=String(image).split(/[\\/]/).pop();image=imageFiles.get(key)||image}
 let answer=q.answer??q.correctAnswer??q.referenceAnswer??q.standardAnswer??q.standard_answer??q.answerKey??q.answer_key??q.correct_option??q.correct_options??q.rightAnswer??q.right_answer??q.solution??'';
 if(Array.isArray(answer))answer=answer.join('\\n');
+if(type==='choice' && !/single|单选/.test(rawType)){
+  const probe={type:'multiple',options:opts,answer:String(answer??'')};
+  if(answerKeys(probe).length>1)type='multiple';
+}
 let explanation=q.explain||q.explanation||q.analysis||'';
 return {id:uid(),type,stem:q.stem||q.question||q.title||q.content||q.text||'',options:opts.map(o=>typeof o==='string'?o:(o.text||o.label||String(o.value??''))),answer:String(answer??''),explain:explanation,score:q.score??q.points??null,image:String(image||'')};
 }
@@ -182,7 +191,11 @@ async function removeExam(id){let e=exams.find(x=>x.id===id);if(!e||!confirm(`�
 $('renameBtn').onclick=()=>rename(activeId);$('delExamBtn').onclick=()=>removeExam(activeId);$('addBtn').onclick=()=>editor(null);$('editBtn').onclick=()=>{if(exam()?.questions.length)editor(index)};$('delQBtn').onclick=async()=>{let e=exam();if(!e?.questions.length||!confirm('确定删除当前题目？'))return;let q=e.questions.splice(index,1)[0];delete e.answers[q.id];index=Math.max(0,index-1);await save();render()};
 $('prevBtn').onclick=()=>{index--;render()};$('nextBtn').onclick=()=>{index++;render()};$('navBtn').onclick=()=>$('navPanel').classList.toggle('hidden');$('navGrid').onclick=ev=>{let b=ev.target.closest('[data-jump]');if(b){index=Number(b.dataset.jump);render()}};
 $('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify({version:2,exams},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='刷题App题库备份.json';a.click();URL.revokeObjectURL(a.href)};
-$('restoreBtn').onclick=()=>$('backupInput').click();$('backupInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.exams))throw Error('备份格式不正确');for(let e of d.exams){if(!e.id)e.id=uid();e.answers=e.answers||{};e.grades=e.grades||{};await put(e)}exams=await all();exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;index=0;render();alert('题库恢复成功')}catch(err){alert('恢复失败：'+err.message)}ev.target.value=''};
-(async()=>{try{exams=await all();exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;render()}catch(e){$('status').textContent='浏览器本地存储不可用，请使用最新版 Safari 或 Chrome。'}})();
+$('restoreBtn').onclick=()=>$('backupInput').click();$('backupInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.exams))throw Error('备份格式不正确');for(let e of d.exams){if(!e.id)e.id=uid();e.answers=e.answers||{};e.grades=e.grades||{};await put(e)}exams=await all();
+for(const e of exams){for(const q of (e.questions||[])){if(q.type==='choice' && answerKeys(q).length>1){q.type='multiple';await put(e)}}}
+exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;index=0;render();alert('题库恢复成功')}catch(err){alert('恢复失败：'+err.message)}ev.target.value=''};
+(async()=>{try{exams=await all();
+for(const e of exams){for(const q of (e.questions||[])){if(q.type==='choice' && answerKeys(q).length>1){q.type='multiple';await put(e)}}}
+exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;render()}catch(e){$('status').textContent='浏览器本地存储不可用，请使用最新版 Safari 或 Chrome。'}})();
 })();
 </script></body></html>
