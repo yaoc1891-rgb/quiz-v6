@@ -194,7 +194,13 @@ function resetQuestionOrder(shuffle=false){
 }
 function currentQuestionIndex(){return questionOrder[index]??index;}
 function cleanQuestionStem(value){
- return String(value??'').replace(/^\\s*(?:第\\s*)?\\d+\\s*[.、．)）:：-]\\s*/, '');
+ // 清除导入题干自带的原始编号，避免和页面当前练习序号重复。
+ // 兼容“3.”、“7.4.”、“7. 4.”、“第6题”以及多层连续编号。
+ let text = String(value ?? '').trim();
+ const prefix = /^\s*(?:(?:第\s*)?\d+\s*题\s*[.、．:：-]?\s*|(?:第\s*)?\d+(?:\s*[.、．]\s*\d+)*\s*[.、．)）:：-]\s*)+/;
+ let previous;
+ do { previous = text; text = text.replace(prefix, ''); } while (text !== previous);
+ return text;
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
