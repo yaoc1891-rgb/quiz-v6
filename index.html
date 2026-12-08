@@ -56,40 +56,117 @@ input,textarea,select{width:100%;border:1px solid #d8deea;border-radius:9px;padd
  .qtext{font-size:17px;line-height:1.75}
  .option{padding:14px}
 }
-</style></head>
+</style>
+<style>
+/* Multi-screen app architecture */
+.app-header{padding:22px max(20px,calc((100% - 900px)/2));}
+.app-container{max-width:900px;margin:0 auto;padding:18px 18px 60px}
+.screen{display:none;animation:screenIn .16s ease}
+.screen.active{display:block}
+@keyframes screenIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
+.hero-card{background:linear-gradient(135deg,#172554,#334b9b);color:#fff;border-radius:22px;padding:26px;margin-bottom:16px}
+.hero-card .eyebrow{color:#c7d2fe}.hero-card h2{font-size:27px;margin:9px 0}.hero-card p{color:#dbe4ff;line-height:1.6}
+.home-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.home-actions .secondary{background:#fff;color:#2441a5}
+.home-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.stat-tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;display:flex;flex-direction:column;gap:4px}
+.stat-tile strong{font-size:25px}.stat-tile span,.recent-copy small,.library-copy small{color:var(--muted);font-size:13px}
+.section-heading,.page-heading{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.section-heading h3,.page-heading h2{margin:0}.section-heading p,.page-heading p{margin:4px 0 0}
+.text-button,.back-button{border:0;background:transparent;color:var(--blue);font-weight:650;padding:9px}
+.back-button{font-size:28px;color:var(--ink);padding:0 8px}
+.page-heading{justify-content:flex-start;margin:6px 0 18px}
+.page-heading h2{font-size:23px}
+.recent-list,.library-list{display:grid;gap:9px;margin-top:12px}
+.recent-item,.library-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink)}
+.recent-icon,.library-icon{width:42px;height:42px;border-radius:12px;background:#eef2ff;color:#3555d9;display:grid;place-items:center;font-size:21px;flex:none}
+.recent-copy,.library-copy{display:grid;gap:4px;flex:1;min-width:0}.recent-copy strong,.library-copy strong{overflow-wrap:anywhere}
+.library-arrow{font-size:24px;color:var(--muted)}
+.library-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.library-actions .status{width:100%}
+.backup-card{margin-top:16px}
+.detail-progress{margin-bottom:12px}
+.detail-menu-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.detail-menu-list button{min-height:44px}
+.start-practice{width:100%;margin-top:12px;min-height:50px;font-size:17px}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.mode-switch button.active{background:var(--blue);color:white}
+.practice-topbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.practice-paper-title{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.practice-position{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.practice-position>span{font-weight:700;color:var(--muted)}
+.practice-actions{display:flex;align-items:center;gap:8px}
+.practice-more{position:relative}.practice-more summary{list-style:none;background:#f0f2f8;padding:8px 13px;border-radius:10px;font-size:20px;cursor:pointer}
+.practice-more div{position:absolute;right:0;top:42px;z-index:5;background:white;border:1px solid var(--line);box-shadow:0 8px 28px #0002;border-radius:12px;padding:8px;display:grid;min-width:130px}
+.practice-more div button{background:white;color:var(--ink);text-align:left;padding:10px}
+.practice-more div button.danger{color:#b33}
+.question-nav-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.report-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+.report-metrics>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;text-align:center;gap:4px}
+.report-metrics strong{font-size:24px}.report-metrics span{font-size:12px;color:var(--muted)}
+.report-links{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){
+ .app-header{padding:18px 16px}.app-container{padding:12px 12px 40px}
+ .hero-card{padding:21px}.hero-card h2{font-size:23px}
+ .home-actions{display:grid}.home-actions button{width:100%}
+ .detail-menu-list{grid-template-columns:1fr 1fr}
+ .report-metrics{grid-template-columns:repeat(2,1fr)}
+ .page-heading{margin-bottom:13px}
+}
+</style>
+</head>
 <body>
-<header><div><h1>考试刷题</h1><small>逐题练习 · 选择题自动判分 · 简答题手动判分 · 自动保存</small></div><span class="tag">GitHub Pages</span></header>
-<div class="wrap"><div class="mobile-tabs"><button type="button" class="tab-btn" id="showExamTab">开始答题</button><button type="button" class="tab-btn" id="showLibraryTab">试卷题库</button></div><div class="layout show-main" id="appLayout">
-<aside class="sidebar"><section class="panel">
-<h2>试卷库</h2><div class="actions"><button id="importBtn">＋ 导入 ZIP / JSON</button><button class="secondary" id="newBtn">新建试卷</button></div>
-<input id="jsonInput" type="file" accept=".json,.zip,application/json,application/zip" hidden>
-<label>同时选择图片（可选）</label><input id="imageInput" type="file" accept="image/*" multiple>
-<p class="muted">支持 ZIP 题库包（内含一个试卷 JSON 和图片文件），也支持单独导入 JSON。ZIP 中图片按文件名自动匹配；JSON 也可内嵌 base64 图片。</p>
-<div id="status" class="status"></div><div id="examList" class="exam-list"></div>
-<hr><div class="actions"><button class="secondary" id="backupBtn">导出题库备份</button><button class="secondary" id="restoreBtn">恢复备份</button><input id="backupInput" type="file" accept=".json" hidden></div>
-<p class="muted">题库保存在当前浏览器。备份文件用于整库迁移。</p>
-</section></aside>
-<main class="main">
-<div id="welcome" class="card empty"><h2>欢迎使用刷题 App</h2><p>导入 ZIP / JSON 试卷开始做题，或新建试卷手动录入。</p><button onclick="document.getElementById('importBtn').click()">导入 ZIP / JSON 试卷</button></div>
-<div id="workspace" class="hidden">
-<section class="card exam-overview">
- <div class="overview-heading"><div class="overview-title"><span class="eyebrow">当前试卷</span><strong id="examName"></strong><div id="examInfo" class="muted"></div></div>
-  <details class="manage-menu"><summary>试卷管理</summary><div class="manage-actions"><button class="secondary" id="renameBtn">重命名</button><button class="secondary" id="addBtn">＋ 添加题目</button><button class="danger" id="delExamBtn">删除试卷</button></div></details>
- </div>
- <div class="progress"><div id="progressBar"></div></div><div id="progressText" class="muted"></div>
-</section>
-<section class="practice-controls">
- <div class="control-label">答题模式</div>
- <div class="mode-switch"><button class="secondary" id="orderBtn">顺序答题</button><button class="secondary" id="randomBtn">随机答题</button></div>
- <div class="question-nav-controls"><button class="ghost" id="prevBtn">← 上一题</button><div class="position-pill" id="positionPill">当前题目</div><button class="ghost" id="nextBtn">下一题 →</button></div>
- <div class="secondary-controls"><button class="secondary" id="navBtn">题号导航</button>
-  <details class="question-tools"><summary>题目操作</summary><div class="manage-actions"><button class="secondary" id="editBtn">编辑本题</button><button class="danger" id="delQBtn">删除本题</button></div></details>
- </div>
-</section>
-<section class="card" id="question"></section>
-<section class="card" id="resultPanel" style="margin-top:12px"><strong>本卷成绩</strong><div id="resultText" class="muted" style="margin-top:6px"></div></section>
-<section class="card hidden" id="navPanel" style="margin-top:12px"><h2>题号导航</h2><p class="muted">点击题号可直接跳转；绿色代表已经作答，蓝色代表当前题。</p><div class="navgrid" id="navGrid"></div></section>
-</div></main></div></div>
+<header class="app-header"><div><h1>考试刷题</h1><small>把题库、练习和学习记录分开管理</small></div></header>
+<div class="app-container">
+  <section class="screen active" id="homeScreen">
+    <div class="hero-card">
+      <span class="eyebrow">学习空间</span>
+      <h2>今天想练习什么？</h2>
+      <p>从题库选择一份试卷，继续上次进度，或导入新的试卷。</p>
+      <div class="home-actions">
+        <button id="goLibraryBtn">打开我的题库</button>
+        <button class="secondary" id="homeImportBtn">导入试卷 ZIP / JSON</button>
+        <button class="secondary" id="homeNewBtn">新建试卷</button>
+      </div>
+    </div>
+    <div class="home-stats" id="homeStats"></div>
+    <section class="card"><div class="section-heading"><div><h3>最近练习</h3><p class="muted">选择一份试卷继续</p></div><button class="text-button" id="homeAllBtn">全部题库 →</button></div><div id="recentList" class="recent-list"></div></section>
+  </section>
+
+  <section class="screen" id="libraryScreen">
+    <div class="page-heading"><button class="back-button" data-back="home">‹</button><div><h2>我的题库</h2><p class="muted">管理和整理你的所有试卷</p></div></div>
+    <div class="library-actions card">
+      <button id="importBtn">＋ 导入 ZIP / JSON</button><button class="secondary" id="newBtn">＋ 新建试卷</button>
+      <div id="status" class="status"></div>
+    </div>
+    <div id="examList" class="library-list"></div>
+    <section class="card backup-card"><h3>题库数据</h3><p class="muted">题库保存在当前浏览器。建议定期导出备份，便于迁移或恢复。</p><div class="actions"><button class="secondary" id="backupBtn">导出题库备份</button><button class="secondary" id="restoreBtn">恢复备份</button></div></section>
+  </section>
+
+  <section class="screen" id="detailScreen">
+    <div class="page-heading"><button class="back-button" data-back="library">‹</button><div><span class="eyebrow">试卷详情</span><h2 id="detailTitle"></h2><p id="detailInfo" class="muted"></p></div></div>
+    <section class="card detail-progress"><div class="progress"><div id="detailProgressBar"></div></div><div id="detailProgressText" class="muted"></div></section>
+    <section class="card"><h3>开始练习</h3><p class="muted">选择答题顺序，进入专注答题页面。</p><div class="mode-switch"><button id="detailOrderBtn">顺序答题</button><button class="secondary" id="detailRandomBtn">随机答题</button></div><button class="start-practice" id="startPracticeBtn">开始答题 →</button></section>
+    <section class="card"><h3>试卷管理</h3><div class="detail-menu-list"><button class="secondary" id="renameBtn">重命名试卷</button><button class="secondary" id="addBtn">添加题目</button><button class="secondary" id="editPaperBtn">编辑题目内容</button><button class="danger" id="delExamBtn">删除整份试卷</button></div></section>
+    <section class="card"><h3>本卷学习情况</h3><div id="detailScore" class="muted"></div><button class="text-button" id="openReportBtn">查看答题报告 →</button></section>
+  </section>
+
+  <section class="screen" id="practiceScreen">
+    <div class="practice-topbar"><button class="back-button" id="practiceBackBtn">‹</button><div class="practice-paper-title" id="practicePaperTitle">答题练习</div><button class="text-button" id="practiceReportBtn">报告</button></div>
+    <div id="workspace" class="hidden">
+      <section class="practice-controls">
+        <div class="practice-position"><span id="positionPill">第 1 题</span><div class="practice-actions"><button class="secondary" id="navBtn">题号导航</button><details class="practice-more"><summary>⋯</summary><div><button id="editBtn">编辑本题</button><button class="danger" id="delQBtn">删除本题</button></div></details></div></div>
+        <div class="question-nav-controls"><button class="ghost" id="prevBtn">← 上一题</button><button class="ghost" id="nextBtn">下一题 →</button></div>
+      </section>
+      <section class="card" id="question"></section>
+      <section class="card hidden" id="navPanel"><div class="section-heading"><div><h3>题号导航</h3><p class="muted">绿色为已作答，蓝色为当前题</p></div><button class="text-button" id="closeNavBtn">收起</button></div><div class="navgrid" id="navGrid"></div></section>
+    </div>
+  </section>
+
+  <section class="screen" id="reportScreen">
+    <div class="page-heading"><button class="back-button" id="reportBackBtn">‹</button><div><span class="eyebrow">学习记录</span><h2>答题报告</h2><p id="reportPaperName" class="muted"></p></div></div>
+    <div id="reportContent"></div>
+  </section>
+</div>
 <div class="modal" id="modal"><div class="modalbox"><h2 id="modalHeading">编辑题目</h2>
 <label>题型</label><select id="type"><option value="choice">单选题</option><option value="multiple">多选题</option><option value="short">简答题</option><option value="material">材料/图片题</option></select>
 <label>题干</label><textarea id="stem" placeholder="输入题目内容"></textarea>
@@ -161,11 +238,19 @@ function answerKeys(q){
 }
 function choiceCorrect(q,resp){let expected=answerKeys(q);if(!expected.length||resp==null||resp.length===0)return null;let actual=(Array.isArray(resp)?resp:[resp]).map(x=>String(x).toUpperCase()).sort();return expected.length===actual.length&&expected.every((x,i)=>x===actual[i])}
 function score(e){let correct=0,graded=0,answeredCount=0;for(const q of e.questions){const a=e.answers?.[q.id];if(Array.isArray(a)?a.length>0:String(a??'').trim()!=='')answeredCount++;if(isChoice(q)){const c=choiceCorrect(q,a);if(c!==null){graded++;if(c)correct++}}else if(e.grades&&typeof e.grades[q.id]==='boolean'){graded++;if(e.grades[q.id])correct++}}return {correct,graded,answeredCount,total:e.questions.length}}
-function renderList(){$('examList').innerHTML=exams.map(e=>{let s=score(e);return `<div class="exam-item ${e.id===activeId?'active':''}"><div class="exam-name" data-open="${e.id}"><strong>${esc(e.name)}</strong><small><span>${e.questions.length} 题</span><span>答对 ${s.correct}</span><span>已作答 ${s.answeredCount}/${s.total}</span></small></div><button class="ghost" data-rename="${e.id}">✎</button><button class="danger" data-delete="${e.id}">×</button></div>`}).join('')||'<p class="muted">还没有试卷。</p>'}
-function render(){renderList();let e=exam();$('welcome').classList.toggle('hidden',!!e);$('workspace').classList.toggle('hidden',!e);if(!e)return;
-$('examName').textContent=e.name;$('examInfo').textContent=`共 ${e.questions.length} 道题`;if(!e.questions.length){$('question').innerHTML='<div class="empty"><h2>这份试卷还没有题目</h2><button id="firstAdd">添加第一题</button></div>';$('firstAdd').onclick=()=>editor(null);$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';return}
+function renderList(){
+ $('examList').innerHTML=exams.map(e=>{let sc=score(e);return `<button class="library-item" data-open="${e.id}"><span class="library-icon">▤</span><span class="library-copy"><strong>${esc(e.name)}</strong><small>${e.questions.length} 道题 · 已作答 ${sc.answeredCount}/${sc.total} · 答对 ${sc.correct}</small></span><span class="library-arrow">›</span></button>`}).join('')||'<div class="card empty"><h3>还没有试卷</h3><p>导入 ZIP / JSON 或新建试卷开始使用。</p></div>';
+ renderHome();
+}
+function renderHome(){
+ const total=exams.reduce((n,e)=>n+(e.questions||[]).length,0);
+ $('homeStats').innerHTML=`<div class="stat-tile"><strong>${exams.length}</strong><span>份试卷</span></div><div class="stat-tile"><strong>${total}</strong><span>道题目</span></div>`;
+ $('recentList').innerHTML=exams.slice(0,3).map(e=>{const sc=score(e);return `<button class="recent-item" data-home-open="${e.id}"><span class="recent-icon">▤</span><span class="recent-copy"><strong>${esc(e.name)}</strong><small>${e.questions.length} 道题 · 已作答 ${sc.answeredCount}</small></span><span>›</span></button>`}).join('')||'<p class="muted">还没有题库，先导入或新建一份试卷吧。</p>';
+}
+function render(){renderList();let e=exam();$('workspace').classList.toggle('hidden',!e);if(!e){renderHome();return;}updateDetail();
+if(!e.questions.length){$('question').innerHTML='<div class="empty"><h2>这份试卷还没有题目</h2><button id="firstAdd">添加第一题</button></div>';$('firstAdd').onclick=()=>editor(null);$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';return}
 if(questionOrder.length!==e.questions.length)resetQuestionOrder(false);index=Math.max(0,Math.min(index,questionOrder.length-1));let actualIndex=currentQuestionIndex(),q=e.questions[actualIndex],resp=e.answers[q.id]??'';$('positionPill').textContent=`第 ${index+1} / ${e.questions.length} 题`;let done=e.questions.filter(x=>{let a=e.answers[x.id];return Array.isArray(a)?a.length>0:String(a??'').trim()!==''}).length;let sc=score(e);
-$('progressBar').style.width=(done/e.questions.length*100)+'%';$('progressText').textContent=`已作答 ${done} / ${e.questions.length} · 已判分 ${sc.graded} · 答对 ${sc.correct}`;$('resultText').textContent=`答对 ${sc.correct} 题 · 已判分 ${sc.graded}/${e.questions.length} 题 · 已作答 ${sc.answeredCount}/${e.questions.length} 题`;
+
 let opts=(q.options||[]).map((o,i)=>{let v=String.fromCharCode(65+i),label=typeof o==='string'?o:(o.text||o.label||o.value||'');let key=(label.match(/^([A-H])[\s.、．)]*/i)||[])[1]||v;let selected=Array.isArray(resp)?resp.includes(key):String(resp).toUpperCase()===key;return `<label class="option ${selected?'selected':''}"><input type="${isMultiple(q)?'checkbox':'radio'}" name="opt" value="${key}" ${selected?'checked':''}><span>${esc(label)}</span></label>`}).join('');
 $('question').innerHTML=`<div class="qtop"><span class="tag">${({choice:'单选题',multiple:'多选题',short:'简答题',material:'材料/图片题'}[isMultiple(q)?'multiple':q.type]||'题目')}</span><span class="muted">第 ${index+1}/${e.questions.length} 题 ${q.score?`· ${q.score} 分`:''}</span></div><div class="qtext">${esc(q.stem||q.question||'（题干为空）')}</div>${q.image?`<img class="qimage" src="${esc(q.image)}" alt="题目图片">`:''}${opts?`<div class="options">${opts}</div>`:''}${['short','material'].includes(q.type)||!opts?`<label>我的作答</label><textarea id="myAnswer" placeholder="在这里输入答案……">${esc(typeof resp==='string'?resp:'')}</textarea>`:''}<div class="actions" style="margin-top:13px"><button class="secondary" id="toggleAnswer">查看参考答案</button><button class="ghost" id="clearAnswer">清空作答</button></div><div id="answerBox" class="answerbox hidden"><strong>参考答案：</strong>\n${esc(displayAnswer(q.answer)||'未设置')}${q.explanation||q.explain?`\n\n解析：${esc(q.explanation||q.explain)}`:''}</div>${isChoice(q)&&answeredOne(e,q)?`<div class="grade ${choiceCorrect(q,resp)===true?'ok':choiceCorrect(q,resp)===false?'bad':'pending'}">${choiceCorrect(q,resp)===true?'✓ 回答正确':choiceCorrect(q,resp)===false?`✕ 回答错误，正确答案：${esc(displayAnswer(q.answer)||'未设置')}`:'已作答，但本题未设置可识别的标准答案'}</div>`:''}${!isChoice(q)?`<div class="grade ${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'ok':'bad'):'pending'}">${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'✓ 已标记答对':'✕ 已标记答错'):'简答题请查看参考答案后自行判分'}</div><div class="grade-actions"><button class="secondary" id="markCorrect">判定答对</button><button class="danger" id="markWrong">判定答错</button></div>`:''}`;
 $('question').querySelectorAll('input[name=opt]').forEach(el=>el.onchange=()=>{if(isMultiple(q)){let arr=Array.isArray(e.answers[q.id])?e.answers[q.id]:[];e.answers[q.id]=el.checked?[...new Set([...arr,el.value])]:arr.filter(x=>x!==el.value)}else e.answers[q.id]=el.value;save().then(render)});
@@ -204,7 +289,7 @@ let explanation=q.explain||q.explanation||q.analysis||'';
 return {id:uid(),type,stem:q.stem||q.question||q.title||q.content||q.text||'',options:opts.map(o=>typeof o==='string'?o:(o.text||o.label||String(o.value??''))),answer:String(answer??''),explain:explanation,score:q.score??q.points??null,image:String(image||'')};
 }
 function unwrap(data){if(Array.isArray(data))return data;if(!data||typeof data!=='object')return null;return data.questions||data.items||data.data?.questions||data.paper?.questions||data.exam?.questions||data.data||null}
-async function importJSON(file){let data=JSON.parse(await file.text()),raw=unwrap(data);if(!Array.isArray(raw))throw Error('没有找到题目数组。支持 questions、items、data.questions 等常见字段。');let qs=raw.map(normalizeQuestion);let name=data.name||data.title||data.paperName||file.name.replace(/\.json$/i,'');let e={id:uid(),name,created:Date.now(),updated:Date.now(),questions:qs,answers:{},grades:{}};exams.unshift(e);activeId=e.id;resetQuestionOrder(false);await put(e);render();setMobileView('exam');$('status').textContent=`导入成功：${name}，共 ${qs.length} 道题。请抽查题目、答案和图片是否匹配。`}
+async function importJSON(file){let data=JSON.parse(await file.text()),raw=unwrap(data);if(!Array.isArray(raw))throw Error('没有找到题目数组。支持 questions、items、data.questions 等常见字段。');let qs=raw.map(normalizeQuestion);let name=data.name||data.title||data.paperName||file.name.replace(/\.json$/i,'');let e={id:uid(),name,created:Date.now(),updated:Date.now(),questions:qs,answers:{},grades:{}};exams.unshift(e);activeId=e.id;resetQuestionOrder(false);await put(e);render();updateDetail();showScreen('detail');$('status').textContent=`导入成功：${name}，共 ${qs.length} 道题。请抽查题目、答案和图片是否匹配。`}
 async function importZIP(file){
  if(!window.JSZip)throw Error('ZIP 解压组件加载失败。请检查网络后刷新页面，或暂时使用 JSON 导入。');
  const zip=await JSZip.loadAsync(file),files=Object.values(zip.files).filter(x=>!x.dir);
@@ -228,16 +313,46 @@ async function importZIP(file){
  finally{imageFiles.clear()}
 }
 
-function setMobileView(view){
-  const layout=$('appLayout');
-  layout.classList.toggle('show-main',view==='exam');
-  layout.classList.toggle('show-library',view==='library');
-  $('showExamTab').classList.toggle('active',view==='exam');
-  $('showLibraryTab').classList.toggle('active',view==='library');
+let currentScreen='home';
+function showScreen(name){
+ currentScreen=name;
+ document.querySelectorAll('.screen').forEach(el=>el.classList.toggle('active',el.id===name+'Screen'));
+ window.scrollTo(0,0);
 }
-$('showExamTab').onclick=()=>setMobileView('exam');
-$('showLibraryTab').onclick=()=>setMobileView('library');
-setMobileView('exam');
+function showDetail(){if(!exam())return;updateDetail();showScreen('detail');}
+function updateDetail(){
+ const e=exam();if(!e)return;
+ const sc=score(e);$('detailTitle').textContent=e.name;$('detailInfo').textContent=`${e.questions.length} 道题`;
+ const done=sc.answeredCount,total=sc.total;
+ $('detailProgressBar').style.width=(total?done/total*100:0)+'%';
+ $('detailProgressText').textContent=`已作答 ${done}/${total} · 已判分 ${sc.graded} · 答对 ${sc.correct}`;
+ $('detailScore').textContent=`答对 ${sc.correct} 题 · 已判分 ${sc.graded} 题 · 已作答 ${sc.answeredCount} 题`;
+ $('practicePaperTitle').textContent=e.name;
+}
+function showReport(){
+ const e=exam();if(!e)return;const sc=score(e);
+ $('reportPaperName').textContent=e.name;
+ const wrong=e.questions.filter(q=>{const a=e.answers?.[q.id];return isChoice(q)&&choiceCorrect(q,a)===false});
+ const unanswered=e.questions.filter(q=>!answeredOne(e,q));
+ $('reportContent').innerHTML=`<div class="report-metrics"><div><strong>${sc.correct}</strong><span>答对</span></div><div><strong>${sc.graded}</strong><span>已判分</span></div><div><strong>${sc.answeredCount}</strong><span>已作答</span></div><div><strong>${sc.total}</strong><span>总题数</span></div></div>
+ <section class="card"><h3>完成进度</h3><div class="progress"><div style="width:${sc.total?sc.answeredCount/sc.total*100:0}%"></div></div><p class="muted">已作答 ${sc.answeredCount} / ${sc.total} 题</p></section>
+ <section class="card"><h3>需要复习</h3><p class="muted">答错 ${wrong.length} 题 · 未作答 ${unanswered.length} 题</p>
+ <div class="report-links">${wrong.length?`<button class="secondary" id="practiceWrongBtn">查看错题 (${wrong.length})</button>`:''}${unanswered.length?`<button class="secondary" id="practiceUnansweredBtn">查看未作答 (${unanswered.length})</button>`:''}</div></section>`;
+ const wb=$('practiceWrongBtn');if(wb)wb.onclick=()=>{questionOrder=e.questions.map((q,i)=>({q,i})).filter(x=>wrong.includes(x.q)).map(x=>x.i);index=0;showScreen('practice');render()};
+ const ub=$('practiceUnansweredBtn');if(ub)ub.onclick=()=>{questionOrder=e.questions.map((q,i)=>({q,i})).filter(x=>unanswered.includes(x.q)).map(x=>x.i);index=0;showScreen('practice');render()};
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen(b.dataset.back));
+$('goLibraryBtn').onclick=$('homeAllBtn').onclick=()=>showScreen('library');
+$('homeImportBtn').onclick=()=>{$('status').textContent='请选择 ZIP 或 JSON 题库文件…';$('jsonInput').click()};
+$('homeNewBtn').onclick=()=>$('newBtn').click();
+$('practiceBackBtn').onclick=()=>showDetail();
+$('practiceReportBtn').onclick=()=>{showReport()};
+$('reportBackBtn').onclick=()=>showDetail();
+$('openReportBtn').onclick=()=>showReport();
+$('startPracticeBtn').onclick=()=>{index=0;showScreen('practice');render()};
+$('detailOrderBtn').onclick=()=>{resetQuestionOrder(false);$('detailOrderBtn').classList.add('active');$('detailRandomBtn').classList.remove('active')};
+$('detailRandomBtn').onclick=()=>{resetQuestionOrder(true);$('detailRandomBtn').classList.add('active');$('detailOrderBtn').classList.remove('active')};
+$('closeNavBtn').onclick=()=>$('navPanel').classList.add('hidden');
 $('importBtn').onclick=()=>{ $('status').textContent='请选择 ZIP 或 JSON 题库文件…'; $('jsonInput').click(); };
 $('jsonInput').onchange=async ev=>{
  const f=ev.target.files && ev.target.files[0];
@@ -249,11 +364,12 @@ $('jsonInput').onchange=async ev=>{
  }catch(err){const msg='导入失败：'+(err && err.message ? err.message : String(err));$('status').textContent=msg;alert(msg);}
  finally{ev.target.value='';}
 };
-$('newBtn').onclick=async()=>{let n=prompt('试卷名称','新建试卷');if(!n)return;let e={id:uid(),name:n.trim(),created:Date.now(),updated:Date.now(),questions:[],answers:{},grades:{}};exams.unshift(e);activeId=e.id;index=0;await put(e);render()};
-$('examList').onclick=async ev=>{let o=ev.target.closest('[data-open]'),r=ev.target.closest('[data-rename]'),d=ev.target.closest('[data-delete]');if(o){activeId=o.dataset.open;resetQuestionOrder(false);render();setMobileView('exam')}if(r)rename(r.dataset.rename);if(d)removeExam(d.dataset.delete)};
+$('newBtn').onclick=async()=>{let n=prompt('试卷名称','新建试卷');if(!n)return;let e={id:uid(),name:n.trim(),created:Date.now(),updated:Date.now(),questions:[],answers:{},grades:{}};exams.unshift(e);activeId=e.id;resetQuestionOrder(false);await put(e);render();showDetail()};
+$('examList').onclick=ev=>{let o=ev.target.closest('[data-open]');if(o){activeId=o.dataset.open;resetQuestionOrder(false);render();showDetail()}};
+$('recentList').onclick=ev=>{let o=ev.target.closest('[data-home-open]');if(o){activeId=o.dataset.homeOpen;resetQuestionOrder(false);render();showDetail()}};
 async function rename(id){let e=exams.find(x=>x.id===id);if(!e)return;let n=prompt('输入新的试卷名称',e.name);if(n&&n.trim()){e.name=n.trim();await put(e);render()}}
 async function removeExam(id){let e=exams.find(x=>x.id===id);if(!e||!confirm(`确定删除“${e.name}”及其答题记录吗？`))return;await del(id);exams=exams.filter(x=>x.id!==id);if(activeId===id)activeId=exams[0]?.id||null;resetQuestionOrder(false);render()}
-$('renameBtn').onclick=()=>rename(activeId);$('delExamBtn').onclick=()=>removeExam(activeId);$('addBtn').onclick=()=>editor(null);$('editBtn').onclick=()=>{if(exam()?.questions.length)editor(currentQuestionIndex())};$('delQBtn').onclick=async()=>{let e=exam();if(!e?.questions.length||!confirm('确定删除当前题目？'))return;let q=e.questions.splice(currentQuestionIndex(),1)[0];delete e.answers[q.id];if(e.grades)delete e.grades[q.id];resetQuestionOrder(false);await save();render()};
+$('editPaperBtn').onclick=()=>{if(exam()?.questions.length){index=0;resetQuestionOrder(false);showScreen('practice');render();editor(currentQuestionIndex())}};$('renameBtn').onclick=()=>rename(activeId);$('delExamBtn').onclick=()=>removeExam(activeId);$('addBtn').onclick=()=>editor(null);$('editBtn').onclick=()=>{if(exam()?.questions.length)editor(currentQuestionIndex())};$('delQBtn').onclick=async()=>{let e=exam();if(!e?.questions.length||!confirm('确定删除当前题目？'))return;let q=e.questions.splice(currentQuestionIndex(),1)[0];delete e.answers[q.id];if(e.grades)delete e.grades[q.id];resetQuestionOrder(false);await save();render()};
 $('prevBtn').onclick=()=>{index--;render()};$('nextBtn').onclick=()=>{index++;render()};$('orderBtn').onclick=()=>{resetQuestionOrder(false);render()};$('randomBtn').onclick=()=>{resetQuestionOrder(true);render()};$('navBtn').onclick=()=>$('navPanel').classList.toggle('hidden');$('navGrid').onclick=ev=>{let b=ev.target.closest('[data-jump]');if(b){index=Number(b.dataset.jump);render()}};
 $('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify({version:2,exams},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='刷题App题库备份.json';a.click();URL.revokeObjectURL(a.href)};
 $('restoreBtn').onclick=()=>$('backupInput').click();$('backupInput').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.exams))throw Error('备份格式不正确');for(let e of d.exams){if(!e.id)e.id=uid();e.answers=e.answers||{};e.grades=e.grades||{};await put(e)}exams=await all();
@@ -261,6 +377,6 @@ for(const e of exams){for(const q of (e.questions||[])){if(q.type==='choice' && 
 exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;resetQuestionOrder(false);render();alert('题库恢复成功')}catch(err){alert('恢复失败：'+err.message)}ev.target.value=''};
 (async()=>{try{exams=await all();
 for(const e of exams){for(const q of (e.questions||[])){if(q.type==='choice' && answerKeys(q).length>1){q.type='multiple';await put(e)}}}
-exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=exams[0]?.id||null;render()}catch(e){$('status').textContent='浏览器本地存储不可用，请使用最新版 Safari 或 Chrome。'}})();
+exams.sort((a,b)=>(b.updated||0)-(a.updated||0));activeId=null;render();showScreen('home')}catch(e){$('status').textContent='浏览器本地存储不可用，请使用最新版 Safari 或 Chrome。'}})();
 })();
 </script></body></html>
