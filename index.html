@@ -194,7 +194,9 @@ function resetQuestionOrder(shuffle=false){
 }
 function currentQuestionIndex(){return questionOrder[index]??index;}
 function cleanQuestionStem(value){
- return String(value??'').replace(/^\\s*(?:第\\s*)?\\d+\\s*[.、．)）:：-]\\s*/, '');
+ // 题库题干可能自带原始题号（如“2.”、“7.1.”、“第 3 题”）。
+ // 统一移除开头连续的编号，页面只显示当前练习序号，避免“双重编号”。
+ return String(value??'').replace(/^\s*(?:(?:第\s*)?\d+\s*(?:[.、．)）:：-]|题)\s*)+/, '');
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
