@@ -117,6 +117,9 @@ input,textarea,select{width:100%;border:1px solid #d8deea;border-radius:9px;padd
 <body>
 <header class="app-header"><div><h1>考试刷题</h1><small>把题库、练习和学习记录分开管理</small></div></header>
 <div class="app-container">
+  <input id="jsonInput" type="file" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
+  <input id="imageInput" type="file" accept="image/*" multiple style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
+  <input id="backupInput" type="file" accept=".json,application/json" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
   <section class="screen active" id="homeScreen">
     <div class="hero-card">
       <span class="eyebrow">学习空间</span>
@@ -343,7 +346,7 @@ function showReport(){
 }
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen(b.dataset.back));
 $('goLibraryBtn').onclick=$('homeAllBtn').onclick=()=>showScreen('library');
-$('homeImportBtn').onclick=()=>{$('status').textContent='请选择 ZIP 或 JSON 题库文件…';$('jsonInput').click()};
+$('homeImportBtn').onclick=()=>{const st=$('status');if(st)st.textContent='请选择 ZIP 或 JSON 题库文件…';$('jsonInput').click()};
 $('homeNewBtn').onclick=()=>$('newBtn').click();
 $('practiceBackBtn').onclick=()=>showDetail();
 $('practiceReportBtn').onclick=()=>{showReport()};
@@ -356,7 +359,7 @@ $('closeNavBtn').onclick=()=>$('navPanel').classList.add('hidden');
 $('importBtn').onclick=()=>{ $('status').textContent='请选择 ZIP 或 JSON 题库文件…'; $('jsonInput').click(); };
 $('jsonInput').onchange=async ev=>{
  const f=ev.target.files && ev.target.files[0];
- if(!f){$('status').textContent='没有选择文件。请重新点击导入按钮后选择文件。';return;}
+ if(!f){$('status').textContent='没有选择文件。请重新点击导入按钮后选择文件。';ev.target.value='';return;}
  $('status').textContent='已选择：'+f.name+'，正在读取…';
  try{
    if(/\.zip$/i.test(f.name)) await importZIP(f);
