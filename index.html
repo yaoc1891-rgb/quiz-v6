@@ -189,9 +189,20 @@ function syncModeButtons(){
 }
 function resetQuestionOrder(shuffle=false){
  const e=exam();
- // 顺序答题保留整份试卷；随机答题只从尚未填写答案的题目中抽取。
- questionOrder=e?e.questions.map((q,i)=>({q,i})).filter(x=>!shuffle||!answeredOne(e,x.q)).map(x=>x.i):[];
- if(shuffle){for(let i=questionOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[questionOrder[i],questionOrder[j]]=[questionOrder[j],questionOrder[i]];}}
+ if(!e){questionOrder=[];}
+ else if(!shuffle){
+  // 顺序答题：按原题号显示整份试卷。
+  questionOrder=e.questions.map((q,i)=>i);
+ }else{
+  // 随机答题：已作答题目固定放在前面（按原题号），未作答题目放在后面并单独洗牌。
+  const answered=e.questions.map((q,i)=>({q,i})).filter(x=>answeredOne(e,x.q)).map(x=>x.i);
+  const unanswered=e.questions.map((q,i)=>({q,i})).filter(x=>!answeredOne(e,x.q)).map(x=>x.i);
+  for(let i=unanswered.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [unanswered[i],unanswered[j]]=[unanswered[j],unanswered[i]];
+  }
+  questionOrder=[...answered,...unanswered];
+ }
  index=0; questionMode=shuffle?'random':'order'; questionOrderReady=true; syncModeButtons();
 }
 function currentQuestionIndex(){return questionOrder[index]??index;}
@@ -266,7 +277,7 @@ function renderHome(){
 }
 function render(){renderList();let e=exam();$('workspace').classList.toggle('hidden',!e);if(!e){renderHome();return;}updateDetail();
 if(!e.questions.length){$('question').innerHTML='<div class="empty"><h2>这份试卷还没有题目</h2><button id="firstAdd">添加第一题</button></div>';$('firstAdd').onclick=()=>editor(null);$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';return}
-if(!questionOrderReady||questionOrder.some(qi=>!Number.isInteger(qi)||qi<0||qi>=e.questions.length))resetQuestionOrder(questionMode==='random');syncModeButtons();if(!questionOrder.length){$('question').innerHTML='<div class="empty"><h2>没有未作答的题目</h2><p>这份试卷的题目都已经作答，可以查看答题报告或选择顺序答题。</p></div>';$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';$('positionPill').textContent='随机练习已完成';return;}index=Math.max(0,Math.min(index,questionOrder.length-1));let actualIndex=currentQuestionIndex(),q=e.questions[actualIndex],resp=e.answers[q.id]??'';$('positionPill').textContent=`第 ${index+1} / ${questionOrder.length} 题`;let done=e.questions.filter(x=>{let a=e.answers[x.id];return Array.isArray(a)?a.length>0:String(a??'').trim()!==''}).length;let sc=score(e);
+if(!questionOrderReady||questionOrder.some(qi=>!Number.isInteger(qi)||qi<0||qi>=e.questions.length))resetQuestionOrder(questionMode==='random');syncModeButtons();if(!questionOrder.length){$('question').innerHTML='<div class="empty"><h2>这份试卷暂时没有题目</h2><p>可以返回试卷详情添加题目。</p></div>';$('prevBtn').disabled=$('nextBtn').disabled=true;$('navGrid').innerHTML='';$('positionPill').textContent='随机练习已完成';return;}index=Math.max(0,Math.min(index,questionOrder.length-1));let actualIndex=currentQuestionIndex(),q=e.questions[actualIndex],resp=e.answers[q.id]??'';$('positionPill').textContent=`第 ${index+1} / ${questionOrder.length} 题`;let done=e.questions.filter(x=>{let a=e.answers[x.id];return Array.isArray(a)?a.length>0:String(a??'').trim()!==''}).length;let sc=score(e);
 
 let opts=(q.options||[]).map((o,i)=>{let v=String.fromCharCode(65+i),label=typeof o==='string'?o:(o.text||o.label||o.value||'');let key=(label.match(/^([A-H])[\s.、．)]*/i)||[])[1]||v;let selected=Array.isArray(resp)?resp.includes(key):String(resp).toUpperCase()===key;return `<label class="option ${selected?'selected':''}"><input type="${isMultiple(q)?'checkbox':'radio'}" name="opt" value="${key}" ${selected?'checked':''}><span>${esc(label)}</span></label>`}).join('');
 $('question').innerHTML=`<div class="qtop"><span class="tag">${({choice:'单选题',multiple:'多选题',short:'简答题',material:'材料/图片题'}[isMultiple(q)?'multiple':q.type]||'题目')}</span><span class="muted">第 ${index+1}/${e.questions.length} 题 ${q.score?`· ${q.score} 分`:''}</span></div><div class="qtext">${index+1}. ${esc(cleanQuestionStem(q.stem||q.question||'（题干为空）'))}</div>${q.image?`<img class="qimage" src="${esc(q.image)}" alt="题目图片">`:''}${opts?`<div class="options">${opts}</div>`:''}${['short','material'].includes(q.type)||!opts?`<label>我的作答</label><textarea id="myAnswer" placeholder="在这里输入答案……">${esc(typeof resp==='string'?resp:'')}</textarea>`:''}<div class="actions" style="margin-top:13px"><button id="submitAnswer">提交答案并查看结果</button><button class="ghost" id="clearAnswer">清空作答</button></div><div id="answerBox" class="answerbox ${e.submitted?.[q.id]?'':'hidden'}"><strong>参考答案：</strong>\n${esc(displayAnswer(q.answer)||'未设置')}${q.explanation||q.explain?`\n\n解析：${esc(q.explanation||q.explain)}`:''}</div>${e.submitted?.[q.id]&&isChoice(q)?`<div class="grade ${choiceCorrect(q,resp)===true?'ok':choiceCorrect(q,resp)===false?'bad':'pending'}">${choiceCorrect(q,resp)===true?'✓ 回答正确':choiceCorrect(q,resp)===false?`✕ 回答错误，正确答案：${esc(displayAnswer(q.answer)||'未设置')}`:'已提交，但本题未设置可识别的标准答案'}</div>`:''}${e.submitted?.[q.id]&&!isChoice(q)?`<div class="grade ${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'ok':'bad'):'pending'}">${typeof e.grades?.[q.id]==='boolean'?(e.grades[q.id]?'✓ 已标记答对':'✕ 已标记答错'):'请对照参考答案自行判分'}</div><div class="grade-actions"><button class="secondary" id="markCorrect">判定答对</button><button class="danger" id="markWrong">判定答错</button></div>`:''}`;
@@ -368,7 +379,7 @@ $('reportBackBtn').onclick=()=>showDetail();
 $('openReportBtn').onclick=()=>showReport();
 $('startPracticeBtn').onclick=()=>{if(!questionOrderReady)resetQuestionOrder(questionMode==='random');if(!questionOrder.length){alert('没有未作答的题目了。你可以查看答题报告，或选择顺序答题。');return;}index=0;showScreen('practice');render()};
 $('detailOrderBtn').onclick=()=>{resetQuestionOrder(false)};
-$('detailRandomBtn').onclick=()=>{resetQuestionOrder(true);if(!questionOrder.length)alert('这份试卷的题目都已经作答，没有可随机练习的新题了。')};
+$('detailRandomBtn').onclick=()=>{resetQuestionOrder(true);if(!questionOrder.length)alert('这份试卷暂时没有题目。')};
 $('closeNavBtn').onclick=()=>$('navPanel').classList.add('hidden');
 $('importBtn').onclick=()=>{ $('status').textContent='请选择 ZIP 或 JSON 题库文件…'; $('jsonInput').click(); };
 $('jsonInput').onchange=async ev=>{
