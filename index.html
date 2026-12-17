@@ -188,9 +188,11 @@ function syncModeButtons(){
  if(random){random.classList.toggle('active',questionMode==='random');random.classList.toggle('secondary',questionMode!=='random');random.setAttribute('aria-pressed',String(questionMode==='random'));}
 }
 function resetQuestionOrder(shuffle=false){
- const e=exam(); questionOrder=e?e.questions.map((_,i)=>i):[];
+ const e=exam();
+ // 顺序答题保留整份试卷；随机答题只从尚未填写答案的题目中抽取。
+ questionOrder=e?e.questions.map((q,i)=>({q,i})).filter(x=>!shuffle||!answeredOne(e,x.q)).map(x=>x.i):[];
  if(shuffle){for(let i=questionOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[questionOrder[i],questionOrder[j]]=[questionOrder[j],questionOrder[i]];}}
- index=0; questionMode=shuffle?'random':'order'; syncModeButtons();
+ index=0; questionMode=shuffle?'random':'order'; questionOrderReady=true; syncModeButtons();
 }
 function currentQuestionIndex(){return questionOrder[index]??index;}
 function cleanQuestionStem(value){
